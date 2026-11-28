@@ -5,6 +5,7 @@ package npc;
  * @Zalo: 0357817053
  */
 import npc.list.Whis;
+import npc.list.VuaHung;
 import npc.list.LinhCanh;
 import npc.list.Bulma;
 import npc.list.Cargo;
@@ -107,6 +108,8 @@ public class NpcFactory {
         int avatar = Manager.NPC_TEMPLATES.get(tempId).avatar;
         try {
             return switch (tempId) {
+                case ConstNpc.HUNG_VUONG ->
+                    new VuaHung(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.GHI_DANH ->
                     new GhiDanh(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.TRONG_TAI ->
@@ -263,20 +266,24 @@ public class NpcFactory {
                             SummonDragonNamek.gI().sendWhishesNamec(player);
                         }
                         break;
-                    case ConstNpc.SHOW_SHENRON_EVENT_CONFIRM:
-                        if (player.shenronEvent != null) {
-                            player.shenronEvent.showConfirmShenron((byte) select);
+                    case ConstNpc.SHOW_SHENRON_EVENT_CONFIRM: {
+                        system.Shenron dragon = player.shenronEvent;
+                        if (dragon != null) {
+                            dragon.showConfirmShenron(player, (byte) select);
                         }
                         break;
-                    case ConstNpc.SHENRON_EVENT_CONFIRM:
-                        if (player.shenronEvent != null) {
+                    }
+                    case ConstNpc.SHENRON_EVENT_CONFIRM: {
+                        system.Shenron dragon = player.shenronEvent;
+                        if (dragon != null && dragon.getPlayer() == player) {
                             if (select == 0) {
-                                player.shenronEvent.confirmWish();
+                                dragon.confirmWish(player);
                             } else if (select == 1) {
-                                player.shenronEvent.sendWhishesShenron();
+                                dragon.sendWhishesShenron();
                             }
                         }
                         break;
+                    }
                     case ConstNpc.SHENRON_CONFIRM:
                         if (select == 0) {
                             SummonDragon.gI().confirmWish();

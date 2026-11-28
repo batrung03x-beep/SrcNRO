@@ -41,7 +41,7 @@ public class Cooler extends Boss {
         if (Util.isTrue(20, 100)) {
             Service.gI().dropItemMap(this.zone, new ItemMap(zone, itemtime[randomitem], 1, this.location.x, zone.map.yPhysicInTop(this.location.x, this.location.y - 24), plKill.id));
               int diem = 50;
-    plKill.event.setEventPoint(diem);
+    plKill.event.addEventPoint(diem);
     Service.gI().sendThongBao(plKill, "+50 Point");
         }
     }

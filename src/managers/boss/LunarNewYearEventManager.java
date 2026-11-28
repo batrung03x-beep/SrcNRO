@@ -6,14 +6,11 @@ package managers.boss;
  */
 
 
-public class LunarNewYearEventManager extends BossManager {
+public class LunarNewYearEventManager extends SeasonalBossManager {
 
-    private static LunarNewYearEventManager instance;
+    private static final LunarNewYearEventManager instance = new LunarNewYearEventManager();
 
     public static LunarNewYearEventManager gI() {
-        if (instance == null) {
-            instance = new LunarNewYearEventManager();
-        }
         return instance;
     }
 

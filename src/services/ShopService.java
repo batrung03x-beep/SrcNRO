@@ -4,6 +4,7 @@ import consts.ConstAchievement;
 import item.Item;
 import player.Inventory;
 import player.Player;
+import shop.HalloweenShop;
 import shop.ItemShop;
 import shop.Shop;
 import shop.TabShop;
@@ -48,6 +49,14 @@ public class ShopService {
             ShopService.I = new ShopService();
         }
         return ShopService.I;
+    }
+
+    public void openHalloweenShop(Player player) {
+        if (!HalloweenShop.canTrade(player)) {
+            Service.gI().sendThongBao(player, "Cửa hàng Halloween hiện không mở ở đây.");
+            return;
+        }
+        openShopType3(player, new HalloweenShop(SPEC_SHOP));
     }
 
     public void opendShop(Player player, String tagName, boolean allGender) {
@@ -573,6 +582,10 @@ public class ShopService {
     
     public void buyItem(Player player, int itemTempId) {
         Shop shop = player.idMark.getShopOpen();
+        if (shop instanceof HalloweenShop halloween) {
+            halloween.buy(player, itemTempId);
+            return;
+        }
         if (shop == null) {
             Service.gI().sendThongBao(player, "Không tìm thấy cửa hàng.");
             return;

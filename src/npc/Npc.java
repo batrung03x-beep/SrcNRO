@@ -7,6 +7,8 @@ package npc;
 
 
 import consts.ConstNpc;
+import boss.event.newyear.LanCon;
+import java.util.List;
 import map.Map;
 import map.Zone;
 import player.Player;
@@ -147,6 +149,32 @@ public abstract class Npc implements IAtionNpc {
         } catch (Exception e) {
             Logger.logException(Service.class, e);
         }
+    }
+
+    protected void openMenuWithLanCon(Player player, String text, List<String> options) {
+        LanCon lan = player.escortedLan;
+        int menu = ConstNpc.BASE_MENU;
+        if (lan != null && lan.canDeliver(player)) {
+            options.add(0, "Giao\nLân con");
+            menu = ConstNpc.MENU_GIAO_LAN_CON;
+        }
+        createOtherMenu(player, menu, text, options.toArray(String[]::new));
+    }
+
+    protected int resolveLanConSelection(Player player, int select) {
+        if (player.idMark.getIndexMenu() != ConstNpc.MENU_GIAO_LAN_CON) {
+            return select;
+        }
+        player.idMark.setIndexMenu(ConstNpc.BASE_MENU);
+        if (select > 0) {
+            return select - 1;
+        }
+        LanCon lan = player.escortedLan;
+        if (select == 0 && lan != null && player.zone != null
+                && player.zone.map.getNpc(player, tempId) == this) {
+            lan.deliver(player);
+        }
+        return -1;
     }
 
     public void npcChat(String text) {

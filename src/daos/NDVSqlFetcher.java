@@ -846,7 +846,9 @@ public class NDVSqlFetcher {
             player.itemTime.lastTimeUseCMS = System.currentTimeMillis() - (ItemTime.TIME_CMS - timeUseCMS);
             player.itemTime.lastTimeUseGTPT = System.currentTimeMillis() - (ItemTime.TIME_ITEM - timeUseGTPT);
             player.itemTime.lastTimeUseDK = System.currentTimeMillis() - (ItemTime.TIME_DK - timeUseDK);
-            player.itemTime.timeRX = timeUseRX * 60 * 1000;
+            long boneWishMs = dataArray.size() > 26 && dataArray.get(26) instanceof Number remaining
+                    ? remaining.longValue() : timeUseRX * 60_000L;
+            player.itemTime.timeRX = (int) Math.max(0, Math.min(boneWishMs, Short.MAX_VALUE * 1000L));
             player.itemTime.lastTimeUseRX = System.currentTimeMillis();
             player.itemTime.lastTimeEatMeal2 = System.currentTimeMillis() - (ItemTime.TIME_EAT_MEAL - timeMeal2);
             player.itemTime.lastTimeUseNCD = System.currentTimeMillis() - (ItemTime.TIME_NCD - timeUseNCD);
@@ -872,7 +874,7 @@ public class NDVSqlFetcher {
             player.itemTime.isUseCMS = timeUseCMS != 0;
             player.itemTime.isUseGTPT = timeUseGTPT != 0;
             player.itemTime.isUseDK = timeUseDK != 0;
-            player.itemTime.isUseRX = timeUseRX != 0;
+            player.itemTime.isUseRX = player.itemTime.timeRX > 0;
             player.itemTime.iconMeal2 = iconMeal2;
             player.itemTime.isEatMeal2 = timeMeal2 != 0;
             player.itemTime.isUseNCD = timeUseNCD != 0;
@@ -1231,43 +1233,8 @@ public class NDVSqlFetcher {
             player.lastTimeShenronAppeared = rs.getLong("rongxuong");
 
             //data item event
-            try {
-                dataArray = (JSONArray) JSONValue.parse(rs.getString("data_item_event"));
-                player.itemEvent.remainingTVGSCount = Integer.parseInt(dataArray.get(0).toString());
-                player.itemEvent.lastTVGSTime = Long.parseLong(dataArray.get(1).toString());
-                player.itemEvent.remainingHHCount = Integer.parseInt(dataArray.get(2).toString());
-                player.itemEvent.lastHHTime = Long.parseLong(dataArray.get(3).toString());
-                player.itemEvent.remainingBNCount = Integer.parseInt(dataArray.get(4).toString());
-                player.itemEvent.lastBNTime = Long.parseLong(dataArray.get(5).toString());
-                player.itemEvent.remainingBanhQuyCount = Integer.parseInt(dataArray.get(6).toString());
-                player.itemEvent.lastItemBanhQuy = Long.parseLong(dataArray.get(7).toString());
-                player.itemEvent.remainingKeoNguoiTuyetCount = Integer.parseInt(dataArray.get(8).toString());
-                player.itemEvent.lastItemKeoNguoiTuyet = Long.parseLong(dataArray.get(9).toString());
-                player.itemEvent.remainingCaTuyetCount = Integer.parseInt(dataArray.get(10).toString());
-                player.itemEvent.lastItemCaTuyet = Long.parseLong(dataArray.get(11).toString());
-                player.itemEvent.remainingChuongDongCount = Integer.parseInt(dataArray.get(12).toString());
-                player.itemEvent.lastItemChuongDong = Long.parseLong(dataArray.get(13).toString());
-                player.itemEvent.remainingKeoDuongCount = Integer.parseInt(dataArray.get(14).toString());
-                player.itemEvent.lastItemKeoDuong = Long.parseLong(dataArray.get(15).toString());
-            } catch (Exception e) {
-                player.itemEvent.remainingTVGSCount = 0;
-                player.itemEvent.lastTVGSTime = 0;
-                player.itemEvent.remainingHHCount = 0;
-                player.itemEvent.lastHHTime = 0;
-                player.itemEvent.remainingBNCount = 0;
-                player.itemEvent.lastBNTime = 0;
-                player.itemEvent.remainingBanhQuyCount = 0;
-                player.itemEvent.lastItemBanhQuy = 0;
-                player.itemEvent.remainingCaTuyetCount = 0;
-                player.itemEvent.lastItemCaTuyet = 0;
-                player.itemEvent.remainingChuongDongCount = 0;
-                player.itemEvent.lastItemChuongDong = 0;
-                player.itemEvent.remainingKeoDuongCount = 0;
-                player.itemEvent.lastItemKeoDuong = 0;
-                player.itemEvent.remainingKeoNguoiTuyetCount = 0;
-                player.itemEvent.lastItemKeoNguoiTuyet = 0;
-
-            }
+            player.itemEvent.loadJson(rs.getString("data_item_event"));
+            player.event.setEventPoint(rs.getInt("event_point"));
             //data luyện tập
             try {
                 dataArray = (JSONArray) JSONValue.parse(rs.getString("data_luyentap"));
@@ -1340,6 +1307,9 @@ public class NDVSqlFetcher {
                     player.checkTopReward1 = Boolean.parseBoolean(String.valueOf(dataArray.get(7)));
                     player.checkTopReward2 = Boolean.parseBoolean(String.valueOf(dataArray.get(8)));
                     player.checkTopReward3 = Boolean.parseBoolean(String.valueOf(dataArray.get(9)));
+                    if (dataArray.size() > 10 && dataArray.get(10) instanceof Number claimTime) {
+                        player.lastHungVuongAttendance = claimTime.longValue();
+                    }
                 }
             } catch (Exception e) {
                 e.printStackTrace();
@@ -1362,25 +1332,6 @@ public class NDVSqlFetcher {
                 player.superRank.lastPKTime = System.currentTimeMillis();
             }
             
-//            dataArray = (JSONArray) JSONValue.parse(rs.getString("diemdanh"));
-//                player.CheckDayOnl = Byte.parseByte(String.valueOf(dataArray.get(0)));
-//                player.diemdanh = Byte.parseByte(String.valueOf(dataArray.get(1)));
-//                dataArray.clear();
-//                try {
-//                    Calendar ngayvps = Calendar.getInstance();
-//                    int ngayhomnay = ngayvps.get(Calendar.DAY_OF_MONTH);
-//                    if (player.CheckDayOnl == 0) {
-//                        player.CheckDayOnl = (byte) (ngayhomnay - 1);
-//                    }
-//                    if (ngayhomnay > player.CheckDayOnl) {
-//                        player.CheckDayOnl = (byte) ngayhomnay;
-//                        player.diemdanh = 0;
-//                    }
-//                    } catch (Exception e) {
-//                }
-            
-                
-
             //data achievement
             try {
                 dataArray = (JSONArray) JSONValue.parse(rs.getString("data_achievement"));

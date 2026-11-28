@@ -10,6 +10,7 @@ import daos.PlayerDAO;
 import item.Item;
 import map.Zone;
 import npc.Npc;
+import npc.list.VuaHung;
 import services.map.NpcManager;
 import player.Player;
 import network.Message;
@@ -22,6 +23,7 @@ import services.player.InventoryService;
 import services.ItemService;
 import services.map.NpcService;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import minigame.LuckyNumberService;
@@ -87,7 +89,20 @@ public class Input {
             for (int i = 0; i < text.length; i++) {
                 text[i] = msg.reader().readUTF();
             }
-            switch (player.idMark.getTypeInput()) {
+            int type = player.idMark.getTypeInput();
+            if (type >= EVENT_LAM_BANH_CHUNG && type <= EVENT_DOI_PET_NGUA) {
+                player.idMark.setTypeInput(-1);
+                Npc selected = player.idMark.getNpcChose();
+                if (!(selected instanceof VuaHung) || player.zone == null
+                        || player.zone.map.getNpc(player, ConstNpc.HUNG_VUONG) != selected) {
+                    Service.gI().sendThongBao(player, "Hãy đến gặp Hùng Vương để thực hiện.");
+                    return;
+                }
+                if (!selected.canOpenNpc(player) || text.length != 1) {
+                    return;
+                }
+            }
+            switch (type) {
                 case GIVE_IT:
                     String name = text[0];
                     int id = Integer.parseInt(text[1]);
@@ -376,102 +391,12 @@ public class Input {
                         }
                     }
                     break;
-                case EVENT_LAM_BANH_CHUNG: {
-                    try {
-                        int quantity = Integer.parseInt(text[0]);
-                        if (quantity <= 0 || quantity > 100) {
-                            Service.gI().sendThongBao(player, "Số lượng không hợp lệ (1-100).");
-                            return;
-                        }
-
-                        int reqComNep = 5 * quantity;
-                        int reqDauXanh = 3 * quantity;
-                        int reqThitTuoi = 2 * quantity;
-
-                        Item itComNep = InventoryService.gI().findItemBag(player, (short)1546);
-                        Item itDauXanh = InventoryService.gI().findItemBag(player, (short)1548);
-                        Item itThitTuoi = InventoryService.gI().findItemBag(player, (short)1549);
-
-                        if (itComNep == null || itComNep.quantity < reqComNep) {
-                            Service.gI().sendThongBao(player, "Không đủ Cơm nếp.");
-                            return;
-                        }
-                        if (itDauXanh == null || itDauXanh.quantity < reqDauXanh) {
-                            Service.gI().sendThongBao(player, "Không đủ Đậu xanh.");
-                            return;
-                        }
-                        if (itThitTuoi == null || itThitTuoi.quantity < reqThitTuoi) {
-                            Service.gI().sendThongBao(player, "Không đủ Thịt tươi.");
-                            return;
-                        }
-
-                        if (InventoryService.gI().getCountEmptyBag(player) == 0) {
-                             Service.gI().sendThongBao(player, "Hành trang của con không đủ chỗ trống để chứa Bánh Trưng.");
-                             return;
-                        }
-
-                        InventoryService.gI().subQuantityItemsBag(player, itComNep, reqComNep);
-                        InventoryService.gI().subQuantityItemsBag(player, itDauXanh, reqDauXanh);
-                        InventoryService.gI().subQuantityItemsBag(player, itThitTuoi, reqThitTuoi);
-
-                        Item banhChungThanhPham = ItemService.gI().createNewItem((short)1219);
-                        banhChungThanhPham.quantity = quantity;
-                        InventoryService.gI().addItemBag(player, banhChungThanhPham);
-                        InventoryService.gI().sendItemBags(player);
-                        Service.gI().sendThongBao(player, "Con đã làm thành công " + quantity + " Bánh Trưng!");
-                    } catch (NumberFormatException e) {
-                        Service.gI().sendThongBao(player, "Vui lòng nhập số lượng hợp lệ.");
-                    }
-                    break;
-                }
-                case EVENT_LAM_BANH_DAY: {
-                    try {
-                        int quantity = Integer.parseInt(text[0]);
-                        if (quantity <= 0 || quantity > 100) {
-                            Service.gI().sendThongBao(player, "Số lượng không hợp lệ (1-100).");
-                            return;
-                        }
-                        int reqBotGao = 10 * quantity;
-                        int reqDauXanh = 5 * quantity;
-
-                        Item itBotGao = InventoryService.gI().findItemBag(player, (short)1547);
-                        Item itDauXanh = InventoryService.gI().findItemBag(player, (short)1548);
-
-                        if (itBotGao == null || itBotGao.quantity < reqBotGao) {
-                            Service.gI().sendThongBao(player, "Không đủ Bột gạo.");
-                            return;
-                        }
-                        if (itDauXanh == null || itDauXanh.quantity < reqDauXanh) {
-                            Service.gI().sendThongBao(player, "Không đủ Đậu xanh.");
-                            return;
-                        }
-                        if (InventoryService.gI().getCountEmptyBag(player) == 0) {
-                             Service.gI().sendThongBao(player, "Hành trang của con không đủ chỗ trống để chứa Bánh Dầy.");
-                             return;
-                        }
-                        InventoryService.gI().subQuantityItemsBag(player, itBotGao, reqBotGao);
-                        InventoryService.gI().subQuantityItemsBag(player, itDauXanh, reqDauXanh);
-
-                        Item banhDayThanhPham = ItemService.gI().createNewItem((short)1542);
-                        banhDayThanhPham.quantity = quantity;
-                        InventoryService.gI().addItemBag(player, banhDayThanhPham);
-                        InventoryService.gI().sendItemBags(player);
-                        Service.gI().sendThongBao(player, "Con đã làm thành công " + quantity + " Bánh Dầy!");
-
-                    } catch (NumberFormatException e) {
-                        Service.gI().sendThongBao(player, "Vui lòng nhập số lượng hợp lệ.");
-                    }
-                    break;
-                }
-
+                case EVENT_LAM_BANH_CHUNG:
+                case EVENT_LAM_BANH_DAY:
                 case EVENT_DOI_PET_VOI:
-                    handleExchangePetInputEvent(player, text, (short)1224, "Pet Voi Chín Ngà");
-                    break;
                 case EVENT_DOI_PET_GA:
-                    handleExchangePetInputEvent(player, text, (short)1225, "Pet Gà Chín Cựa");
-                    break;
                 case EVENT_DOI_PET_NGUA:
-                    handleExchangePetInputEvent(player, text, (short)1226, "Pet Ngựa Chín Hồng Mao");
+                    exchangeHungVuong(player, type, text[0]);
                     break;
                 case NHAN_THOI_VANG:
                     if (text.length == 0) {
@@ -521,75 +446,59 @@ public class Input {
         }
     }
 
-    private void handleExchangePetInputEvent(Player player, String[] text, short petItemTemplateId, String petName) {
+    private void exchangeHungVuong(Player player, int action, String input) {
+        int count;
         try {
-            int quantityToExchange = Integer.parseInt(text[0]);
-
-            if (quantityToExchange <= 0 || quantityToExchange > 100) {
-                Service.gI().sendThongBao(player, "Số lượng không hợp lệ (phải từ 1 đến 100).");
-                return;
-            }
-
-            int totalBanhTrungNeeded = 99 * quantityToExchange;
-            int totalBanhDayNeeded = 99 * quantityToExchange;
-
-            Item banhTrungInBag = InventoryService.gI().findItemBag(player, (short)1219);
-            if (banhTrungInBag == null || banhTrungInBag.quantity < totalBanhTrungNeeded) {
-                Service.gI().sendThongBao(player, "Không đủ Bánh Trưng. Cần " + totalBanhTrungNeeded +
-                        ", bạn đang có " + (banhTrungInBag == null ? 0 : banhTrungInBag.quantity) + ".");
-                return;
-            }
-
-            Item banhDayInBag = InventoryService.gI().findItemBag(player, (short)1542);
-            if (banhDayInBag == null || banhDayInBag.quantity < totalBanhDayNeeded) {
-                Service.gI().sendThongBao(player, "Không đủ Bánh Dầy. Cần " + totalBanhDayNeeded +
-                        ", bạn đang có " + (banhDayInBag == null ? 0 : banhDayInBag.quantity) + ".");
-                return;
-            }
-
-            if (InventoryService.gI().getCountEmptyBag(player) < quantityToExchange) {
-                Service.gI().sendThongBao(player, "Hành trang không đủ chỗ trống để nhận " + quantityToExchange + " " + petName + ".");
-                return;
-            }
-
-            InventoryService.gI().subQuantityItemsBag(player, banhTrungInBag, totalBanhTrungNeeded);
-            InventoryService.gI().subQuantityItemsBag(player, banhDayInBag, totalBanhDayNeeded);
-            InventoryService.gI().sendItemBags(player);
-
-            Service.gI().sendThongBao(player, "Đang tiến hành đổi " + quantityToExchange + " " + petName + "...");
-
-            for (int i = 0; i < quantityToExchange; i++) {
-                Item petItem = ItemService.gI().createNewItem(petItemTemplateId);
-                if (petItem == null) {
-                    Service.gI().sendThongBao(player, "Có lỗi xảy ra khi tạo " + petName + " thứ " + (i + 1) + ". Vui lòng thử lại sau.");
-                    continue;
-                }
-                petItem.quantity = 1;
-
-                int paramMax = 0;
-                petItem.itemOptions.add(new Item.ItemOption(50, paramMax + (8 + Util.nextInt(3))));
-                petItem.itemOptions.add(new Item.ItemOption(77, paramMax + (8 + Util.nextInt(3))));
-                petItem.itemOptions.add(new Item.ItemOption(103, paramMax + (8 + Util.nextInt(3))));
-                petItem.itemOptions.add(new Item.ItemOption(94, paramMax + Util.nextInt(3)));
-                petItem.itemOptions.add(new Item.ItemOption(30, 0));
-                petItem.itemOptions.add(new Item.ItemOption(76, 1));
-
-                InventoryService.gI().addItemBag(player, petItem);
-
-                Service.gI().sendThongBao(player, "Bạn đã nhận được " + petName + " (" + (i + 1) + "/" + quantityToExchange + ").");
-            }
-
-            InventoryService.gI().sendItemBags(player);
-            Service.gI().sendThongBao(player, "Đổi thành công " + quantityToExchange + " " + petName + "!");
-
+            count = Integer.parseInt(input.trim());
         } catch (NumberFormatException e) {
-            Service.gI().sendThongBao(player, "Vui lòng nhập số lượng là một số hợp lệ.");
-        } catch (Exception e) {
-            Service.gI().sendThongBao(player, "Đã có lỗi không mong muốn xảy ra trong quá trình đổi Pet. Vui lòng thử lại sau.");
-            e.printStackTrace();
+            count = 0;
         }
-    }
+        if (count < 1 || count > 100) {
+            Service.gI().sendThongBao(player, "Nhập số lượng từ 1 đến 100.");
+            return;
+        }
 
+        ItemService items = ItemService.gI();
+        Map<Integer, Integer> costs;
+        List<Item> rewards = new ArrayList<>();
+        if (action == EVENT_LAM_BANH_CHUNG) {
+            costs = Map.of(1546, 5 * count, 1548, 3 * count, 1549, 2 * count);
+            rewards.add(items.createNewItem((short) 1219, count));
+        } else if (action == EVENT_LAM_BANH_DAY) {
+            costs = Map.of(1547, 10 * count, 1548, 5 * count);
+            rewards.add(items.createNewItem((short) 1542, count));
+        } else {
+            short petId = switch (action) {
+                case EVENT_DOI_PET_VOI -> 1224;
+                case EVENT_DOI_PET_GA -> 1225;
+                case EVENT_DOI_PET_NGUA -> 1226;
+                default -> throw new IllegalArgumentException("Loại đổi lễ vật không hợp lệ");
+            };
+            costs = Map.of(1219, 99 * count, 1542, 99 * count);
+            for (int i = 0; i < count; i++) {
+                Item pet = items.createNewItem(petId);
+                if (pet == null) {
+                    Service.gI().sendThongBao(player, "Thiếu dữ liệu vật phẩm đổi pet.");
+                    return;
+                }
+                pet.itemOptions.add(new ItemOption(50, 8 + Util.nextInt(3)));
+                pet.itemOptions.add(new ItemOption(77, 8 + Util.nextInt(3)));
+                pet.itemOptions.add(new ItemOption(103, 8 + Util.nextInt(3)));
+                pet.itemOptions.add(new ItemOption(94, Util.nextInt(3)));
+                pet.itemOptions.add(new ItemOption(30, 0));
+                pet.itemOptions.add(new ItemOption(76, 1));
+                rewards.add(pet);
+            }
+        }
+
+        InventoryService inventory = InventoryService.gI();
+        if (!inventory.exchangeBagItems(player, costs, rewards)) {
+            Service.gI().sendThongBao(player, "Con cần đủ nguyên liệu và chỗ trống để nhận lễ vật.");
+            return;
+        }
+        inventory.sendItemBags(player);
+        Service.gI().sendThongBao(player, "Con nhận được " + count + " " + rewards.get(0).template.name + ".");
+    }
 
     public void createForm(Player pl, int typeInput, String title, SubInput... subInputs) {
         pl.idMark.setTypeInput(typeInput);

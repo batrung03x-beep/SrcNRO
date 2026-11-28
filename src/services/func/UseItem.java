@@ -9,6 +9,7 @@ import boss.miniboss.XinBaTo;
 import services.shenron.SummonDragon;
 import combine.CombineService;
 import consts.ConstItem;
+import system.QuaSuKien_8_3;
 import radar.Card;
 import services.RadarService;
 import radar.RadarCard;
@@ -790,6 +791,10 @@ public class UseItem {
                             case 2002:
                                 Input.gI().createFormTangRuby(pl);
                                 break;
+                            case QuaSuKien_8_3.HOP_NHE_NHANG:
+                            case QuaSuKien_8_3.HOP_CHINH_CHU:
+                                QuaSuKien_8_3.open(pl, item);
+                                break;
                             case 648:
                                 UseItem.gI().NoelItemBox(pl, item);
                                 break;
@@ -1244,7 +1249,9 @@ public class UseItem {
                         -1, "Bạn chỉ có thể gọi rồng từ ngọc 3 sao, 2 sao, 1 sao", "Hướng\ndẫn thêm\n(mới)", "OK");
             }
         } else if (tempId >= ShenronService.NGOC_RONG_1_SAO && tempId <= ShenronService.NGOC_RONG_7_SAO) {
-            ShenronService.gI().openMenuSummonShenron(pl, 0);
+            ShenronService.gI().openMenuSummonShenron(pl, system.Shenron.ICE);
+        } else if (tempId >= ShenronService.PUMPKIN_1_STAR && tempId <= ShenronService.PUMPKIN_7_STARS) {
+            ShenronService.gI().openMenuSummonShenron(pl, system.Shenron.BONE);
         }
     }
 
@@ -1665,143 +1672,68 @@ public class UseItem {
         BadgesTaskService.updateCountBagesTask(pl, ConstTaskBadges.NUOC_ANH_BAO, 1);
     }
     
-    public void NoelItemBox(Player pl, Item item) {
-        if (InventoryService.gI().getCountEmptyBag(pl) > 0) {
-            int spl = Util.nextInt(441, 445);
-            int dnc = Util.nextInt(381, 384);
-            int nr = Util.nextInt(17, 20);
-            int nrBang = Util.nextInt(925, 931);
-            int mts = Util.nextInt(1066, 1070);
-
+    public void NoelItemBox(Player pl, Item box) {
+        synchronized (pl) {
+            InventoryService inventory = InventoryService.gI();
+            if (box == null || !box.isNotNullItem() || box.template.id != 648 || box.quantity <= 0
+                    || !pl.inventory.itemsBag.contains(box)) {
+                return;
+            }
+            if (inventory.getCountEmptyBag(pl) == 0) {
+                Service.gI().sendThongBao(pl, "Hành trang đã đầy");
+                return;
+            }
             if (Util.isTrue(5, 90)) {
-                int ruby = Util.nextInt(10, 20);
-                pl.inventory.gem += ruby;
+                int gems = Util.nextInt(10, 20);
+                if (pl.inventory.gem > Integer.MAX_VALUE - gems) {
+                    Service.gI().sendThongBao(pl, "Ngọc đã đạt giới hạn, chưa thể mở hộp quà.");
+                    return;
+                }
+                pl.inventory.gem += gems;
+                inventory.subQuantityItemsBag(pl, box, 1);
                 PlayerService.gI().sendInfoHpMpMoney(pl);
-                InventoryService.gI().subQuantityItemsBag(pl, item, 1);
-                InventoryService.gI().sendItemBags(pl);
-                Service.gI().sendThongBao(pl, "Bạn nhận được " + ruby + "  Ngọc");
+                inventory.sendItemBags(pl);
+                Service.gI().sendThongBao(pl, "Bạn nhận được " + gems + " ngọc");
+                return;
+            }
+
+            int id = switch (Util.nextInt(7)) {
+                case 0 -> Util.nextInt(441, 445);
+                case 1 -> Util.nextInt(381, 384);
+                case 2 -> Util.nextInt(17, 20);
+                case 3 -> Util.nextInt(925, 931);
+                case 4 -> Util.nextInt(1066, 1070);
+                case 5 -> 533;
+                default -> 380;
+            };
+            Item reward = ItemService.gI().createNewItem((short) id);
+            if (reward == null) {
+                Service.gI().sendThongBao(pl, "Chưa có dữ liệu phần thưởng của hộp quà.");
+                return;
+            }
+            if (id >= 441 && id <= 445) {
+                reward.itemOptions.add(new ItemOption(id - 346, id <= 443 ? 5 : 3));
+                reward.quantity = Util.nextInt(1, 5);
+            } else if ((id >= 381 && id <= 384) || (id >= 1066 && id <= 1070)) {
+                reward.quantity = Util.nextInt(1, 5);
             } else {
-                int[] temp = {spl, dnc, nr, nrBang, mts, 533, 380};
-                byte index = (byte) Util.nextInt(0, temp.length - 1);
-                short[] icon = new short[2];
-                icon[0] = item.template.iconID;
-                Item it = ItemService.gI().createNewItem((short) temp[index]);
-                if (temp[index] >= 441 && temp[index] <= 443) {// sao pha le
-                    it.itemOptions.add(new ItemOption(temp[index] - 346, 5));
-                    it.quantity = Util.nextInt(1, 5);
-                } else if (temp[index] >= 444 && temp[index] <= 445) {
-                    it.itemOptions.add(new ItemOption(temp[index] - 346, 3));
-                    it.quantity = Util.nextInt(1, 5);
-                } else if (temp[index] >= 381 && temp[index] <= 384) {
-                    it.quantity = Util.nextInt(1, 5);
-                } else if (temp[index] >= 1066 && temp[index] <= 1070) { 
-                    it.quantity = Util.nextInt(1, 5);
-                } else if (temp[index] >= 387 && temp[index] <= 393) {
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(30, 40)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(30, 40)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(30, 40)));
-                    it.itemOptions.add(new ItemOption(80, Util.nextInt(10, 20)));
-                    it.itemOptions.add(new ItemOption(106, 0));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(1, 3)));
-                    it.itemOptions.add(new ItemOption(199, 0));
-                } else if (temp[index] == 936) { // tuan loc
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(5, 10)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(5, 10)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(5, 10)));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(3, 30)));
-                } else if (temp[index] == 822) { 
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(10, 20)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(10, 20)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(10, 20)));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(3, 30)));
-                    it.itemOptions.add(new ItemOption(30, 0));
-                    it.itemOptions.add(new ItemOption(74, 0));
-                } else if (temp[index] == 746) { 
-                    it.itemOptions.add(new ItemOption(74, 0));
-                    it.itemOptions.add(new ItemOption(30, 0));
-                    if (Util.isTrue(99, 100)) {
-                        it.itemOptions.add(new ItemOption(93, Util.nextInt(30, 360)));
-                    }
-                } else if (temp[index] == 821) {
-                    it.itemOptions.add(new ItemOption(30, 0));
-                } else {
-                    it.itemOptions.add(new ItemOption(73, 0));
-                }
-                InventoryService.gI().subQuantityItemsBag(pl, item, 1);
-                icon[1] = it.template.iconID;
-                InventoryService.gI().addItemBag(pl, it);
-                InventoryService.gI().sendItemBags(pl);
+                reward.itemOptions.add(new ItemOption(73, 0));
             }
-        } else {
-            Service.gI().sendThongBao(pl, "Hàng trang đã đầy");
+            if (!inventory.addItemBag(pl, reward)) {
+                Service.gI().sendThongBao(pl, "Hành trang không đủ chỗ nhận phần thưởng.");
+                return;
+            }
+            inventory.subQuantityItemsBag(pl, box, 1);
+            inventory.sendItemBags(pl);
         }
     }
-     public void HopQuaChinhChu(Player pl,Item item) {
-        if (InventoryService.gI().getCountEmptyBag(pl) > 0) {
-            int tst = Util.nextInt(637,642);
-            int itc1 = Util.nextInt(1150,1154);
-            {
-                int[] temp = {tst, itc1};
-                byte index = (byte) Util.nextInt(0, temp.length - 1);
-                short[] icon = new short[2];
-                icon[0] = item.template.iconID;
-                Item it = ItemService.gI().createNewItem((short) temp[index]);
-                if (temp[index] == 1503 && temp[index] == 1504) { 
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(19, 25)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(18, 25)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(17, 25)));
-                    it.itemOptions.add(new ItemOption(47, Util.nextInt(13, 12)));
-                    it.itemOptions.add(new ItemOption(106, 0));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(1, 7)));
-                } else if (temp[index] == 681) { 
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(19, 25)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(18, 25)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(17, 25)));
-                    it.itemOptions.add(new ItemOption(47, Util.nextInt(13, 12)));
-                    it.itemOptions.add(new ItemOption(106, 0));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(1, 7)));
-                }
-                InventoryService.gI().subQuantityItemsBag(pl, item, 1);
-                icon[1] = it.template.iconID;
-                InventoryService.gI().addItemBag(pl, it);
-                InventoryService.gI().sendItemBags(pl);
-            }
-        } else {
-            Service.gI().sendThongBao(pl, "Hàng trang đã đầy");
-        }
+
+    public void HopQuaChinhChu(Player pl, Item item) {
+        QuaSuKien_8_3.open(pl, item);
     }
-  public void HopQuaNheNhang(Player pl, Item item) {
-        if (InventoryService.gI().getCountEmptyBag(pl) > 0) {
-            int tst = Util.nextInt(381, 385);
-            int itc1 = Util.nextInt(628, 636); {
-                int[] temp = {tst, itc1};
-                byte index = (byte) Util.nextInt(0, temp.length - 1);
-                short[] icon = new short[2];
-                icon[0] = item.template.iconID;
-                Item it = ItemService.gI().createNewItem((short) temp[index]);
-                if (temp[index] == 1503 && temp[index] == 1504) {
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(19, 25)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(18, 25)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(17, 25)));
-                    it.itemOptions.add(new ItemOption(47, Util.nextInt(13, 12)));
-                    it.itemOptions.add(new ItemOption(106, 0));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(1, 7)));
-                } else if (temp[index] == 681) { // tuan loc
-                    it.itemOptions.add(new ItemOption(50, Util.nextInt(19, 25)));
-                    it.itemOptions.add(new ItemOption(77, Util.nextInt(18, 25)));
-                    it.itemOptions.add(new ItemOption(103, Util.nextInt(17, 25)));
-                    it.itemOptions.add(new ItemOption(47, Util.nextInt(13, 12)));
-                    it.itemOptions.add(new ItemOption(106, 0));
-                    it.itemOptions.add(new ItemOption(93, Util.nextInt(1, 7)));
-                }
-                InventoryService.gI().subQuantityItemsBag(pl, item, 1);
-                icon[1] = it.template.iconID;
-                InventoryService.gI().addItemBag(pl, it);
-                InventoryService.gI().sendItemBags(pl);
-            }
-        } else {
-            Service.gI().sendThongBao(pl, "Hàng trang đã đầy");
-        }
+
+    public void HopQuaNheNhang(Player pl, Item item) {
+        QuaSuKien_8_3.open(pl, item);
     }
 
     public void WhisItemBoxEventNoel(Player pl, Item item) {

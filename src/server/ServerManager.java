@@ -67,6 +67,7 @@ public class ServerManager {
         isRunning = true;
         activeServerSocket();
         Manager.MAPS.forEach(map.Map::initBoss);
+        event.EventManager.gI().init();
         TaskSchedule.gI().scheduleAtFixedRate(() -> {
             for (map.Map m : Manager.MAPS) { m.updateTick(); }
         }, 0, 1000);

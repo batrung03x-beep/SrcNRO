@@ -62,7 +62,7 @@ public class TDT_NM extends Boss {
         Service.gI().dropItemMap(this.zone, it1);
         Service.gI().dropItemMap(this.zone, it2);
             int diem = 50;
-    plKill.event.setEventPoint(diem);
+    plKill.event.addEventPoint(diem);
     Service.gI().sendThongBao(plKill, "+50 Point");
     }
 

@@ -6,14 +6,11 @@ package managers.boss;
  */
 
 
-public class TrungThuEventManager extends BossManager {
+public class TrungThuEventManager extends SeasonalBossManager {
 
-    private static TrungThuEventManager instance;
+    private static final TrungThuEventManager instance = new TrungThuEventManager();
 
     public static TrungThuEventManager gI() {
-        if (instance == null) {
-            instance = new TrungThuEventManager();
-        }
         return instance;
     }
 

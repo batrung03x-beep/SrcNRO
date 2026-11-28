@@ -17,6 +17,7 @@ import managers.ShenronManager;
 import map.Zone;
 import server.Client;
 import services.ItemService;
+import item.ItemTime;
 import services.player.InventoryService;
 import services.ItemTimeService;
 import services.map.NpcService;
@@ -35,73 +36,106 @@ public class Shenron {
     private Zone zone;
 
     public long playerId;
-    public boolean isPlayerDisconnect;
-    public byte select;
+    public volatile boolean isPlayerDisconnect;
+    private byte select = -1;
     public int shenronType;
     public boolean leaveMap;
 
     public static final byte WISHED = 0;
     public static final byte TIME_UP = 1;
 
+    public static final int ICE = 0;
+    public static final int BONE = 1;
     public static final byte DRAGON_EVENT = 1;
+    private static final String BONE_WISH = "+10% HP, KI và sức đánh trong 30 phút";
 
     public long lastTimeShenronWait;
     public static int timeResummonShenron = 60000;
     public static int timeShenronWait = 60000;
 
     public static final String SHENRONEVENT_SAY
-            = "Ta sẽ ban cho người 1 điều ước, ngươi có 5 phút, hãy chọn đi:\n1) Đổi skill 3, 4 đệ tử (có thể trùng skill trước đó).\n2) Thay đổi nội tại.\n3) Cải trang siêu thần HSD 90 ngày.\n4) Cải trang Black Gohan Rose HSD 90 ngày.";
+            = "Ta sẽ ban cho người 1 điều ước, ngươi có 1 phút, hãy chọn đi:\n1) Đổi skill 3, 4 đệ tử (có thể trùng skill trước đó).\n2) Thay đổi nội tại.\n3) Cải trang siêu thần HSD 90 ngày.\n4) Cải trang Black Gohan Rose HSD 90 ngày.";
 
     public static final String[] SHENRON_WISHES
             = new String[]{"Điều ước 1", "Điều ước 2", "Điều ước 3", "Điều ước 4"};
 
     public boolean shenronLeave;
 
-    public void update() {
-        try {
-            if (!shenronLeave) {
-                if (isPlayerDisconnect) {
-                    Player pl = Client.gI().getPlayer(playerId);
-                    if (pl != null) {
-                        player = pl;
-                        if (player.zone != null && player.zone.map.mapId != 0 && player.zone.map.mapId != 7 && player.zone.map.mapId != 14
-                                && player.zone.map.mapId != 21 && player.zone.map.mapId != 22 && player.zone.map.mapId != 23) {
-                            player.shenronEvent = this;
-                            zone = player.zone;
-                            player.idMark.setShenronType(shenronType);
-                            isPlayerDisconnect = false;
-                            reSummonShenron();
-                        }
+    public static boolean canSummonAt(Zone zone) {
+        int map = zone.map.mapId;
+        return map != 0 && map != 7 && map != 14;
+    }
+
+    public synchronized void update() {
+        if (shenronLeave) {
+            return;
+        }
+        if (Util.canDoWithTime(lastTimeShenronWait, timeShenronWait)) {
+            leaveMap = true;
+            if (!isPlayerDisconnect && player != null && player.zone == zone) {
+                NpcService.gI().createMenuRongThieng(player, ConstNpc.IGNORE_MENU, "Đã hết thời gian chọn điều ước.", "Đóng");
+            }
+            shenronLeave();
+            return;
+        }
+        if (isPlayerDisconnect) {
+            Player online = Client.gI().getPlayer(playerId);
+            if (online != null && !online.beforeDispose && online.zone != null && canSummonAt(online.zone)) {
+                synchronized (services.shenron.ShenronService.gI()) {
+                    if (online.zone != zone && online.zone.shenronType != -1) {
+                        return;
+                    }
+                    if (zone != online.zone) {
+                        activeShenron(false, DRAGON_EVENT);
+                        zone.shenronType = -1;
+                        zone = online.zone;
+                        zone.shenronType = shenronType;
                     }
                 }
-                if (Util.canDoWithTime(lastTimeShenronWait, timeShenronWait)) {
-                    leaveMap = true;
-                    NpcService.gI().createMenuRongThieng(player, ConstNpc.IGNORE_MENU, "Còn cái nịt =))\nCó không ước mất đừng tìm.", "Xin vĩnh biệt cụ........");
-                    shenronLeave();
+                if (player != null && player != online) {
+                    player.shenronEvent = null;
                 }
+                player = online;
+                player.shenronEvent = this;
+                player.idMark.setShenronType(shenronType);
+                player.isShenronAppear = true;
+                isPlayerDisconnect = false;
+                reSummonShenron();
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
-    public void reSummonShenron() {
+    public synchronized void reSummonShenron() {
         activeShenron(true, DRAGON_EVENT);
         sendWhishesShenron();
     }
 
-    public void sendWhishesShenron() {
-        NpcService.gI().createMenuRongThieng(player, ConstNpc.SHOW_SHENRON_EVENT_CONFIRM, SHENRONEVENT_SAY, SHENRON_WISHES);
+    private boolean canChoose() {
+        return !shenronLeave && !isPlayerDisconnect && player != null && !player.beforeDispose
+                && player.shenronEvent == this && player.zone == zone
+                && !Util.canDoWithTime(lastTimeShenronWait, timeShenronWait);
     }
 
-    public void showConfirmShenron(byte select) {
-        this.select = select;
-        String wish = null;
-        switch (player.idMark.getShenronType()) {
-            case 0:
-                wish = SHENRON_WISHES[select];
-                break;
+    public synchronized void sendWhishesShenron() {
+        if (!canChoose()) {
+            return;
         }
+        select = -1;
+        if (shenronType == BONE) {
+            NpcService.gI().createMenuRongThieng(player, ConstNpc.SHOW_SHENRON_EVENT_CONFIRM,
+                    "Rồng Xương sẽ ban cho ngươi một điều ước.", BONE_WISH);
+        } else {
+            NpcService.gI().createMenuRongThieng(player, ConstNpc.SHOW_SHENRON_EVENT_CONFIRM, SHENRONEVENT_SAY, SHENRON_WISHES);
+        }
+    }
+
+    public synchronized void showConfirmShenron(Player actor, byte choice) {
+        if (actor != player || !canChoose() || player.idMark.getIndexMenu() != ConstNpc.SHOW_SHENRON_EVENT_CONFIRM
+                || choice < 0 || choice >= (shenronType == BONE ? 1 : SHENRON_WISHES.length)) {
+            return;
+        }
+        select = choice;
+        String wish = shenronType == BONE ? BONE_WISH : SHENRON_WISHES[choice];
         NpcService.gI().createMenuRongThieng(player, ConstNpc.SHENRON_EVENT_CONFIRM, "Ngươi có chắc muốn ước?", wish, "Từ chối");
     }
 
@@ -119,20 +153,35 @@ public class Shenron {
                 msg.writer().writeShort(player.location.x);
                 msg.writer().writeShort(player.location.y);
                 msg.writer().writeByte(type);
-                playerId = player.id;
-                shenronType = player.idMark.getShenronType();
-                zone.shenronType = shenronType;
-                lastTimeShenronWait = System.currentTimeMillis();
-                player.isShenronAppear = true;
             }
-            Service.gI().sendMessAllPlayerInMap(player, msg);
+            Service.gI().sendMessAllPlayerInMap(zone, msg);
         } catch (Exception e) {
         }
     }
 
-    public void confirmWish() {
-        switch (player.idMark.getShenronType()) {
-            case 0:
+    public synchronized void confirmWish(Player actor) {
+        if (actor != player || !canChoose() || select < 0 || player.idMark.getIndexMenu() != ConstNpc.SHENRON_EVENT_CONFIRM) {
+            return;
+        }
+        if (shenronType == BONE) {
+            select = -1;
+            if (!player.itemTime.extendBoneWish()) {
+                Service.gI().sendThongBao(player, "Thời gian ước đang đạt giới hạn");
+                sendWhishesShenron();
+                return;
+            }
+            // Close the one-shot wish before publishing the updated stats and timer.
+            shenronLeave();
+            ItemTimeService.gI().sendItemTime(player, ItemTime.BONE_WISH_ICON,
+                    (player.itemTime.remainingBoneWishMs() + 999) / 1000);
+            player.nPoint.calPoint();
+            player.nPoint.setHp(player.nPoint.hpMax);
+            player.nPoint.setMp(player.nPoint.mpMax);
+            Service.gI().point(player);
+            return;
+        }
+        switch (shenronType) {
+            case ICE:
                 switch (this.select) {
                      case 0: //thay chiêu 3-4 đệ tử
                         if (player.pet != null) {
@@ -198,24 +247,6 @@ public class Shenron {
                             return;
                         }
                         break;
-                    case 4:// Tăng hp, ki, sd
-                        int timeRX = player.itemTime.timeRX / 1000 + 1800;
-                        int maxTimeInSeconds = 32767;
-                        if (timeRX >= maxTimeInSeconds) {
-                            Service.gI().sendThongBao(player, "Ước ít thôi con :v");
-                            sendWhishesShenron();
-                            return;
-                        }
-                        player.itemTime.isUseRX = true;
-                        player.itemTime.timeRX = timeRX * 1000;
-                        player.itemTime.lastTimeUseRX = System.currentTimeMillis();
-                        ItemTimeService.gI().sendItemTime(player, 6581, timeRX);
-                        player.nPoint.calPoint();
-                        player.nPoint.setHp((long) player.nPoint.hpMax);
-                        player.nPoint.setMp((long) player.nPoint.mpMax);
-                        Service.gI().point(player);
-                        Service.gI().Send_Info_NV(player);
-                        break;
                     case 99: //quần đang đeo lên 1 cấp
                         Item item = this.player.inventory.itemsBody.get(1);
                         if (item.isNotNullItem()) {
@@ -255,20 +286,22 @@ public class Shenron {
         shenronLeave();
     }
 
-    public void shenronLeave() {
+    public synchronized void shenronLeave() {
         if (!shenronLeave) {
             shenronLeave = true;
-            if (player != null && player.zone != null) {
+            if (player != null && player.shenronEvent == this) {
                 player.shenronEvent = null;
-                if (!leaveMap) {
+                player.isShenronAppear = false;
+                player.lastTimeShenronAppeared = System.currentTimeMillis();
+                if (!leaveMap && player.zone == zone) {
                     NpcService.gI().createTutorial(player, 0, "Điều ước của ngươi đã được thực hiện...tạm biệt");
                 }
-                activeShenron(false, DRAGON_EVENT);
-                player.isShenronAppear = false;
-                select = -1;
             }
-            zone.shenronType = -1;
-            player.lastTimeShenronAppeared = System.currentTimeMillis();
+            select = -1;
+            if (zone != null) {
+                activeShenron(false, DRAGON_EVENT);
+                zone.shenronType = -1;
+            }
             ShenronManager.gI().remove(this);
         }
     }

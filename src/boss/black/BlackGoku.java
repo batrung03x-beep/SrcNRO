@@ -37,7 +37,7 @@ public class BlackGoku extends Boss {
                 Service.gI().dropItemMap(this.zone, new ItemMap(zone, itemId, 1, this.location.x,
                         zone.map.yPhysicInTop(this.location.x, this.location.y - 24), plKill.id));
                 if (plKill.event != null) {
-                    plKill.event.setEventPoint(50);
+                    plKill.event.addEventPoint(50);
                 }
                 Service.gI().sendThongBao(plKill, "+50 Point");
             }

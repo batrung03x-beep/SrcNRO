@@ -594,17 +594,21 @@ public class BossManager implements Runnable {
         return count;
     }
 
+    protected void updateBosses() {
+        for (int i = this.bosses.size() - 1; i >= 0; i--) {
+            try {
+                this.bosses.get(i).update();
+            } catch (Exception e) {
+            }
+        }
+    }
+
     @Override
     public void run() {
         while (!Maintenance.isRunning) {
             try {
                 long st = System.currentTimeMillis();
-                for (int i = this.bosses.size() - 1; i >= 0; i--) {
-                    try {
-                        this.bosses.get(i).update();
-                    } catch (Exception e) {
-                    }
-                }
+                updateBosses();
                 Functions.sleep(Math.max(150 - (System.currentTimeMillis() - st), 10));
             } catch (Exception e) {
             }

@@ -7,6 +7,7 @@ package server;
 
 import boss.Boss;
 import boss.BossID;
+import event.EventManager;
 import bot.Bot;
 import bot.BotManager;
 import bot.NewBot;
@@ -84,6 +85,7 @@ public class ServerManagerUI extends JFrame {
     private JLabel lblThreadCount, lblPlayerCount, lblSessionCount, lblStatus, lblCountdown, lblInfo;
     private JLabel lblCpuUsage, lblRamUsage, lblBossStatus;
     private JLabel lblUptime;
+    private JComboBox<EventManager.Mode> eventMode;
     private JLabel lblConsignItemsCount;
     private JLabel lblGiftcodeInfo;
     private JComboBox<Integer> cbHour, cbMinute, cbSecond;
@@ -1162,27 +1164,30 @@ public class ServerManagerUI extends JFrame {
     }
     private JPanel createEventPanel() {
         JPanel eventPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-        eventPanel.setBorder(BorderFactory.createTitledBorder("Menu Điều Chỉnh Event Sever"));
-        eventPanel.add(new JLabel("Event sever:"));
-        JTextField event = new JTextField(String.valueOf(Manager.EVENT_SEVER), 0);
-        eventPanel.add(event);
-        JButton eventUpdate = new JButton("Cập nhập");
-        eventUpdate.addActionListener(e -> {
+        eventPanel.setBorder(BorderFactory.createTitledBorder("Sự kiện máy chủ"));
+        eventMode = new JComboBox<>(EventManager.Mode.values());
+        eventMode.setToolTipText("Cập nhật có hiệu lực ngay. Lần khởi động sau dùng server.event trong data/config/sever.properties.");
+        eventPanel.add(eventMode);
+        JButton update = new JButton("Cập nhật");
+        update.addActionListener(e -> {
+            EventManager.Mode selected = (EventManager.Mode) eventMode.getSelectedItem();
+            if (selected == null) {
+                return;
+            }
             try {
-                double newRate = Double.parseDouble(event.getText().trim());
-                if (newRate < 0) {
-                    JOptionPane.showMessageDialog(this, "Vui lòng nhập một giá trị Exp hợp lệ (lớn hơn hoặc bằng 0).", "Warning", JOptionPane.WARNING_MESSAGE);
-                    return;
+                int previous = Manager.EVENT_SEVER;
+                EventManager.gI().setEvent(selected.id);
+                String status = selected == EventManager.Mode.OFF ? "Đã tắt sự kiện máy chủ" : "Sự kiện máy chủ: " + selected;
+                lblInfo.setText(status);
+                if (previous != selected.id && ServerManager.isRunning) {
+                    ServerNotify.gI().notify(status);
                 }
-                Manager.EVENT_SEVER = (int) newRate;
-                lblInfo.setText("Tỷ lệ EXP server được cập nhật thành x" + Manager.EVENT_SEVER);
-                String notification = "Admin vừa điều chỉnh tỷ lệ kinh nghiệm máy chủ thành x" + Manager.EVENT_SEVER;
-                Client.gI().getPlayers().forEach(p -> Service.gI().sendThongBao(p, notification));
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Vui lòng nhập một con số hợp lệ cho tỷ lệ EXP.", "Lỗi định dạng", JOptionPane.ERROR_MESSAGE);
+            } catch (IllegalStateException ex) {
+                eventMode.setSelectedItem(EventManager.Mode.fromId(Manager.EVENT_SEVER));
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Sự kiện", JOptionPane.WARNING_MESSAGE);
             }
         });
-        eventPanel.add(eventUpdate);
+        eventPanel.add(update);
         return eventPanel;
     }
 
@@ -1550,6 +1555,7 @@ public class ServerManagerUI extends JFrame {
     private void startServerProcesses() {
         loadMaintenanceConfig();
         ServerManager.gI().run();
+        eventMode.setSelectedItem(EventManager.Mode.fromId(Manager.EVENT_SEVER));
         if (AutoMaintenance.AutoMaintenance) {
             AutoMaintenance.gI().start();
         }

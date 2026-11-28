@@ -46,7 +46,7 @@ public class NhatThan extends Boss {
     @Override
     public void afk() {
         if (playerReward.isPl() && !isReward && this.zone != null) {
-            ItemMap it = new ItemMap(this.zone, 2124, 1, this.location.x, this.zone.map.yPhysicInTop(this.location.x,
+            ItemMap it = new ItemMap(this.zone, 1277, 1, this.location.x, this.zone.map.yPhysicInTop(this.location.x,
                     this.location.y - 24), playerReward.id);
             it.options.add(new Item.ItemOption(77, Util.nextInt(20, 50)));
             it.options.add(new Item.ItemOption(103, Util.nextInt(20, 50)));

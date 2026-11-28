@@ -9,23 +9,18 @@ package managers;
 import utils.Functions;
 import utils.Util;
 
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.List;
 import server.Maintenance;
 import system.Shenron;
 
 public class ShenronManager implements Runnable {
 
-    private static ShenronManager instance;
+    private static final ShenronManager instance = new ShenronManager();
     private long lastUpdate;
-    private static final List<Shenron> list = new ArrayList<>();
-
-    ;
+    private final List<Shenron> list = new CopyOnWriteArrayList<>();
 
     public static ShenronManager gI() {
-        if (instance == null) {
-            instance = new ShenronManager();
-        }
         return instance;
     }
 
@@ -45,17 +40,23 @@ public class ShenronManager implements Runnable {
     public void update() {
         if (Util.canDoWithTime(lastUpdate, 1000)) {
             lastUpdate = System.currentTimeMillis();
-            List<Shenron> listCopy = new ArrayList<>(list);
-
-            for (Shenron se : listCopy) {
+            for (Shenron se : list) {
                 try {
                     se.update();
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
-            listCopy.clear();
         }
+    }
+
+    public boolean hasDragon(long playerId) {
+        for (Shenron dragon : list) {
+            if (dragon.playerId == playerId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void add(Shenron se) {

@@ -67,7 +67,7 @@ public final class Manager {
     public static int MAX_PER_IP = 10;
     public static int MAX_PLAYER = 2000;
     public static int RATE_EXP_SERVER = 1;
-    public static int EVENT_SEVER = 1;
+    public static volatile int EVENT_SEVER = 1;
     public static boolean LOCAL = false;
     public static boolean TEST = false;
     public static boolean DAO_AUTO_UPDATER = false;
@@ -930,7 +930,12 @@ public final class Manager {
             RATE_EXP_SERVER = Byte.parseByte(String.valueOf(value));
         }
         if ((value = properties.get("server.event")) != null) {
-            EVENT_SEVER = Byte.parseByte(String.valueOf(value));
+            try {
+                EVENT_SEVER = Integer.parseInt(String.valueOf(value).trim());
+            } catch (NumberFormatException ex) {
+                EVENT_SEVER = consts.ConstEvent.KHONG_CO_SU_KIEN;
+                Logger.error("Giá trị server.event chưa hợp lệ; đã tắt sự kiện.\n");
+            }
         }
         if ((value = properties.get("server.local")) != null) {
             LOCAL = String.valueOf(value).toLowerCase().equals("true");

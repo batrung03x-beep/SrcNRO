@@ -6,14 +6,11 @@ package managers.boss;
  */
 
 
-public class HungVuongEventManager extends BossManager {
+public class HungVuongEventManager extends SeasonalBossManager {
 
-    private static HungVuongEventManager instance;
+    private static final HungVuongEventManager instance = new HungVuongEventManager();
 
     public static HungVuongEventManager gI() {
-        if (instance == null) {
-            instance = new HungVuongEventManager();
-        }
         return instance;
     }
 

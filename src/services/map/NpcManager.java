@@ -5,6 +5,11 @@ package services.map;
  * @Zalo: 0357817053
  */
 import consts.ConstNpc;
+import consts.ConstEvent;
+import consts.ConstMap;
+import map.Map;
+import map.Zone;
+import services.Service;
 import consts.ConstTask;
 import npc.Npc;
 import player.Player;
@@ -18,6 +23,24 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class NpcManager {
+
+    public static void refreshHungVuongVisibility() {
+        Map village = MapService.gI().getMapById(ConstMap.LANG_ARU);
+        if (village == null) {
+            return;
+        }
+        for (Zone zone : village.zones) {
+            for (Player player : new ArrayList<>(zone.getPlayers())) {
+                if (player != null && player.zone == zone) {
+                    sendHungVuongVisibility(player);
+                }
+            }
+        }
+    }
+
+    public static void sendHungVuongVisibility(Player player) {
+        Service.gI().sendHideNpc(player, ConstNpc.HUNG_VUONG, Manager.EVENT_SEVER != ConstEvent.SU_KIEN_HUNG_VUONG);
+    }
 
     public static Npc getByIdAndMap(int id, int mapId) {
         for (Npc npc : Manager.NPCS) {

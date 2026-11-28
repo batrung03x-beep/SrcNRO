@@ -6,14 +6,11 @@ package managers.boss;
  */
 
 
-public class ChristmasEventManager extends BossManager {
+public class ChristmasEventManager extends SeasonalBossManager {
 
-    private static ChristmasEventManager instance;
+    private static final ChristmasEventManager instance = new ChristmasEventManager();
 
     public static ChristmasEventManager gI() {
-        if (instance == null) {
-            instance = new ChristmasEventManager();
-        }
         return instance;
     }
 

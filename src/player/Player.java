@@ -5,6 +5,7 @@ package player;
  * @Zalo: 0357817053
  */
 import utils.Functions;
+import boss.event.newyear.LanCon;
 import npc.NonInteractiveNPC;
 import radar.Card;
 import radar.RadarCard;
@@ -235,7 +236,7 @@ public class Player implements Runnable {
     // shenron event
     public long lastTimeShenronAppeared;
     public boolean isShenronAppear;
-    public Shenron shenronEvent;
+    public volatile Shenron shenronEvent;
 
     // vo dai sinh tu
     public long lastTimePKVoDaiSinhTu;
@@ -276,9 +277,8 @@ public class Player implements Runnable {
 
     public SuperRank superRank;
 
-    public boolean canReward;
+    public volatile LanCon escortedLan;
     public boolean changeMapVIP;
-    public boolean haveReward;
 
     public int tayThong;
     public int ghiDanhPoint;
@@ -336,8 +336,7 @@ public class Player implements Runnable {
     public int profanityWarnings = 0;
     public long accountLockUntil = 0; 
     
-    public byte CheckDayOnl;
-    public long diemdanh;
+    public long lastHungVuongAttendance;
     public int soDuVND;
     public int soThoiVang;
     

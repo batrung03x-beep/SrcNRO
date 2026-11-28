@@ -14,7 +14,6 @@ import npc.Npc;
 import player.Player;
 import services.ItemService;
 import services.map.NpcService;
-import services.RewardService;
 import services.Service;
 import services.ShopService;
 import services.TaskService;
@@ -45,22 +44,16 @@ public class VuaVegeta extends Npc {
                     return;
                 }
                 ArrayList<String> menu = new ArrayList<>();
-                if (!player.canReward) {
-                    menu.add("Nhiệm vụ");
-                    menu.add("Học\nKỹ năng");
-                    Clan clan = player.clan;
-                    if (clan != null) {
-                        menu.add("Về khu\nvực bang");
-                        if (clan.isLeader(player)) {
-                            menu.add("Giải tán\nBang hội");
-                        }
+                menu.add("Nhiệm vụ");
+                menu.add("Học\nKỹ năng");
+                Clan clan = player.clan;
+                if (clan != null) {
+                    menu.add("Về khu\nvực bang");
+                    if (clan.isLeader(player)) {
+                        menu.add("Giải tán\nBang hội");
                     }
-                } else {
-                    menu.add("Giao\nLân con");
                 }
-                String[] menus = menu.toArray(String[]::new);
-                createOtherMenu(player, ConstNpc.BASE_MENU,
-                        "Chào con, ta rất vui khi gặp được con\nCon muốn làm gì nào ?", menus);
+                openMenuWithLanCon(player, "Chào con, ta rất vui khi gặp được con\nCon muốn làm gì nào ?", menu);
             }
         }
     }
@@ -68,8 +61,8 @@ public class VuaVegeta extends Npc {
     @Override
     public void confirmMenu(Player player, int select) {
         if (canOpenNpc(player)) {
-            if (player.canReward) {
-                RewardService.gI().rewardLancon(player);
+            select = resolveLanConSelection(player, select);
+            if (select < 0) {
                 return;
             }
             if (player.idMark.isBaseMenu()) {

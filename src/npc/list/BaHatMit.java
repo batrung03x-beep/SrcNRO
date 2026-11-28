@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import services.ShopService;
+import consts.ConstEvent;
+import server.Manager;
 import services.player.DailyGiftService;
 import services.tournament.DeathOrAliveArenaService;
 import services.top.TopVoDaiSinhTuService;
@@ -43,11 +45,17 @@ public class BaHatMit extends Npc {
                 }
             }
             switch (this.mapId) {
-                case 5 ->
-                    this.createOtherMenu(player, ConstNpc.BASE_MENU,
-                            "Ngươi tìm ta có việc gì?",
-                            "Chức năng\npha lê", "Chuyển hoá\ntrang bị", "Võ đài\n Sinh tử","Nâng\n Ấn trang bị","Đóng"
-                );
+                case 5 -> {
+                    List<String> menu = new ArrayList<>(List.of("Chức năng\npha lê", "Chuyển hoá\ntrang bị",
+                            "Võ đài\n Sinh tử", "Nâng\n Ấn trang bị"));
+                    int index = ConstNpc.BASE_MENU;
+                    if (Manager.EVENT_SEVER == ConstEvent.SU_KIEN_HALLOWEEN) {
+                        menu.add("Cửa hàng\nHalloween");
+                        index = ConstNpc.MENU_BA_HAT_MIT_HALLOWEEN;
+                    }
+                    menu.add("Đóng");
+                    createOtherMenu(player, index, "Ngươi tìm ta có việc gì?", menu.toArray(String[]::new));
+                }
                 case 112 -> {
                     if (Util.isAfterMidnight(player.lastTimePKVoDaiSinhTu)) {
                         player.haveRewardVDST = false;
@@ -113,7 +121,11 @@ public class BaHatMit extends Npc {
             }
             switch (this.mapId) {
                 case 5 -> {
-                    if (player.idMark.isBaseMenu()) {
+                    if (currentMenu == ConstNpc.MENU_BA_HAT_MIT_HALLOWEEN && select == 4) {
+                        ShopService.gI().openHalloweenShop(player);
+                        return;
+                    }
+                    if (player.idMark.isBaseMenu() || currentMenu == ConstNpc.MENU_BA_HAT_MIT_HALLOWEEN) {
                         switch (select) {
                             case 0 ->
                                 createOtherMenu(player, 3,

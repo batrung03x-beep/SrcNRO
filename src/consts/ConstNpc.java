@@ -226,6 +226,8 @@ public class ConstNpc {
     //index menu base
     public static final int IGNORE_MENU = 72002;
     public static final int BASE_MENU = 31072002;
+    public static final int MENU_GIAO_LAN_CON = 31072003;
+    public static final int MENU_BA_HAT_MIT_HALLOWEEN = 31072004;
     public static final int ORTHER_MENU = 50394;
 
     public static final int ORTHER_MENU1 = 23505;

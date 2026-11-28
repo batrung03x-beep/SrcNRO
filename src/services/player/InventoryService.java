@@ -17,6 +17,10 @@ import services.dungeon.NgocRongNamecService;
 import services.map.ChangeMapService;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.List;
 import services.dungeon.BlackBallWarService;
 import services.map.ItemMapService;
@@ -859,6 +863,80 @@ public class InventoryService {
                 return true;
         }
         return false;
+    }
+
+    /** Exchanges ordinary bag items. No ingredient is spent unless every reward fits. */
+    public boolean exchangeBagItems(Player player, Map<Integer, Integer> costs, List<Item> rewards) {
+        return exchangeBagItems(player, costs, rewards, null);
+    }
+
+    public boolean openBagItem(Player player, Item selected, List<Item> rewards) {
+        synchronized (player) {
+            if (selected == null || !selected.isNotNullItem() || !player.inventory.itemsBag.contains(selected)) {
+                return false;
+            }
+            return exchangeBagItems(player, Map.of((int) selected.template.id, 1), rewards, selected);
+        }
+    }
+
+    private boolean exchangeBagItems(Player player, Map<Integer, Integer> costs, List<Item> rewards, Item selected) {
+        synchronized (player) {
+            Map<Integer, Integer> owed = new HashMap<>(costs);
+            if (owed.values().stream().anyMatch(q -> q == null || q <= 0)) {
+                return false;
+            }
+            Set<Integer> rewardIds = new HashSet<>();
+            for (Item reward : rewards) {
+                if (reward == null || !reward.isNotNullItem() || reward.quantity <= 0) {
+                    return false;
+                }
+                rewardIds.add((int) reward.template.id);
+            }
+
+            List<Item> bag = player.inventory.itemsBag;
+            List<Item> before = new ArrayList<>(bag);
+            List<Item> next = new ArrayList<>(before);
+            ItemService items = ItemService.gI();
+            for (int i = 0; i < before.size(); i++) {
+                Item held = before.get(i);
+                if (!held.isNotNullItem()) {
+                    continue;
+                }
+                int id = held.template.id;
+                int due = selected == null || held == selected ? owed.getOrDefault(id, 0) : 0;
+                if (due == 0 && !rewardIds.contains(id)) {
+                    continue;
+                }
+                // Only copy slots whose count or options could be changed by this exchange.
+                Item copy = items.copyItem(held);
+                copy.id = held.id;
+                copy.quantityGD = held.quantityGD;
+                int debit = Math.min(held.quantity, due);
+                copy.quantity -= debit;
+                next.set(i, copy.quantity == 0 ? items.createItemNull() : copy);
+                if (debit > 0) {
+                    if (debit == due) {
+                        owed.remove(id);
+                    } else {
+                        owed.put(id, due - debit);
+                    }
+                }
+            }
+            if (!owed.isEmpty()) {
+                return false;
+            }
+            for (Item reward : rewards) {
+                if (!addItemList(next, items.copyItem(reward))) {
+                    return false;
+                }
+            }
+            for (int i = 0; i < next.size(); i++) {
+                if (before.get(i) != next.get(i)) {
+                    bag.set(i, next.get(i));
+                }
+            }
+            return true;
+        }
     }
 
     public boolean addItemBag(Player player, Item item) {

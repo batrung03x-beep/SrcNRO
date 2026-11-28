@@ -8,7 +8,6 @@ package boss.event.noel;
 
 import boss.BossID;
 import consts.BossStatus;
-import managers.boss.BossManager;
 import boss.*;
 import static consts.BossType.CHRISTMAS_EVENT;
 import map.ItemMap;
@@ -48,21 +47,15 @@ public class OngGiaNoel extends Boss {
         }
         if (this.zone != null) {
             try {
-                int zoneid = 0;
-                // Check trong khu lớn hơn 10 người chuyển sang khu n + 1
-                while (zoneid < this.zone.map.zones.size() && this.zone.map.zones.get(zoneid).getNumOfPlayers() > 10) {
-                    zoneid++;
-                }
-                // Check trong khu có boss sẽ chuyển sang khu n + 1
-                while (zoneid < this.zone.map.zones.size() && BossManager.gI().checkBosses(this.zone.map.zones.get(zoneid), BossID.ONG_GIA_NOEL)) {
-                    zoneid++;
-                }
-                if (zoneid < this.zone.map.zones.size()) {
-                    this.zone = this.zone.map.zones.get(zoneid);
-                } else {
+                map.Zone target = this.zone.map.zones.stream()
+                        .filter(z -> z.getNumOfPlayers() <= 10)
+                        .filter(z -> z.getBosses().stream().noneMatch(b -> b != this && b instanceof OngGiaNoel))
+                        .findFirst().orElse(null);
+                if (target == null) {
                     this.leaveMapNew();
                     return;
                 }
+                this.zone = target;
                 ChangeMapService.gI().changeMap(this, this.zone, Util.nextInt(100, 500), this.zone.map.yPhysicInTop(this.location.x,
                         this.location.y - 24));
                 this.changeStatus(BossStatus.CHAT_S);
@@ -97,23 +90,22 @@ public class OngGiaNoel extends Boss {
     private void giftBox() {
         if (Util.canDoWithTime(lastTimeDrop, 60000)) {
             this.chat("Hô hô hô");
-            ItemMap item = new ItemMap(zone, 648, 1, this.location.x, this.zone.map.yPhysicInTop(this.location.x,
-                    this.location.y - 24), -1);
-            ItemMap item2 = new ItemMap(zone, 648, 1, this.location.x + Util.nextInt(50), this.zone.map.yPhysicInTop(this.location.x,
-                    this.location.y - 24), -1);
-            ItemMap item3 = new ItemMap(zone, 648, 1, this.location.x - Util.nextInt(50), this.zone.map.yPhysicInTop(this.location.x,
-                    this.location.y - 24), -1);
             if (Util.isTrue(1, 3)) {
-                Service.gI().dropItemMap(this.zone, item);
+                dropGift(this.location.x);
             }
             if (Util.isTrue(1, 5)) {
-                Service.gI().dropItemMap(this.zone, item2);
+                dropGift(this.location.x + Util.nextInt(50));
             }
             if (Util.isTrue(1, 7)) {
-                Service.gI().dropItemMap(this.zone, item3);
+                dropGift(this.location.x - Util.nextInt(50));
             }
             lastTimeDrop = System.currentTimeMillis();
         }
+    }
+
+    private void dropGift(int x) {
+        int y = zone.map.yPhysicInTop(x, location.y - 24);
+        Service.gI().dropItemMap(zone, new ItemMap(zone, 648, 1, x, y, -1));
     }
 
     @Override

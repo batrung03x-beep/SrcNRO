@@ -36,7 +36,7 @@ public class XENCON6 extends Boss {
         }
         TaskService.gI().checkDoneTaskKillBoss(plKill, this);
      int diem = 20;
-    plKill.event.setEventPoint(diem);
+    plKill.event.addEventPoint(diem);
     Service.gI().sendThongBao(plKill, "+20 Point");
     }
 

@@ -177,12 +177,14 @@ public class RewardService {
         return item;
     }
 
-    public void rewardLancon(Player player) {
+    public boolean rewardLancon(Player player) {
         if (InventoryService.gI().getCountEmptyBag(player) > 0) {
-            player.canReward = false;
-            player.haveReward = true;
             int[] items = {734, 920, 849, 743, 733};
             Item item = ItemService.gI().createNewItem((short) items[Util.nextInt(items.length)]);
+            if (item == null) {
+                Service.gI().sendThongBao(player, "Chưa thể tạo quà Lân con, hãy thử lại.");
+                return false;
+            }
             byte[] option = {77, 80, 81, 103, 50, 94, 5};
             byte[] option_v2 = {14, 16, 17, 19, 27, 28, 47, 87};
             if (Util.isTrue(5, 100)) {
@@ -197,12 +199,16 @@ public class RewardService {
             }
             item.itemOptions.add(new Item.ItemOption(89, 0));
             item.itemOptions.add(new Item.ItemOption(30, 0));
-            InventoryService.gI().addItemBag(player, item);
+            if (!InventoryService.gI().addItemBag(player, item)) {
+                Service.gI().sendThongBao(player, "Cần 1 ô hành trang trống");
+                return false;
+            }
             InventoryService.gI().sendItemBags(player);
             Service.gI().sendThongBao(player, "Bạn vừa nhận được " + item.template.name);
-        } else {
-            Service.gI().sendThongBao(player, "Cần 1 ô hành trang trống");
+            return true;
         }
+        Service.gI().sendThongBao(player, "Cần 1 ô hành trang trống");
+        return false;
     }
 //   public void initBaseOptionClothes(Item item) {
 //        SetClothes(item.template.id, item.template.type, item.itemOptions);

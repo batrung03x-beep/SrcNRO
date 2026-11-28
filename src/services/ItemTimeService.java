@@ -100,7 +100,7 @@ public class ItemTimeService {
             sendItemTime(player, 4387, player.itemTime.timeTDLT / 1000);
         }
         if (player.itemTime.isUseRX) {
-            sendItemTime(player, 8579, player.itemTime.timeRX / 1000);
+            sendItemTime(player, BONE_WISH_ICON, (player.itemTime.remainingBoneWishMs() + 999) / 1000);
         }
         if (player.itemTime.isUseNangLuong) {
             int seconds = (int) ((TIME_ITEM - (System.currentTimeMillis() - player.itemTime.lastTimeNangLuong)) / 1000);

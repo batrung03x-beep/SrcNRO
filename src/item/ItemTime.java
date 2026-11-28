@@ -71,7 +71,9 @@ public class ItemTime {
     public long lastTimeUseTDLT;
     public int timeTDLT;
 
-    public boolean isUseRX;
+    public static final int BONE_WISH_MS = 30 * 60 * 1000;
+    public static final int BONE_WISH_ICON = 6581;
+    public volatile boolean isUseRX;
     public long lastTimeUseRX;
     public int timeRX;
 
@@ -102,6 +104,37 @@ public class ItemTime {
 
     public ItemTime(Player player) {
         this.player = player;
+    }
+
+    public synchronized int remainingBoneWishMs() {
+        if (!isUseRX) {
+            return 0;
+        }
+        return (int) Math.max(0, timeRX - Math.max(0, System.currentTimeMillis() - lastTimeUseRX));
+    }
+
+    public synchronized boolean canExtendBoneWish() {
+        return remainingBoneWishMs() + BONE_WISH_MS < Short.MAX_VALUE * 1000;
+    }
+
+    public synchronized boolean extendBoneWish() {
+        int duration = remainingBoneWishMs() + BONE_WISH_MS;
+        if (duration >= Short.MAX_VALUE * 1000) {
+            return false;
+        }
+        timeRX = duration;
+        lastTimeUseRX = System.currentTimeMillis();
+        isUseRX = true;
+        return true;
+    }
+
+    private synchronized boolean expireBoneWish() {
+        if (isUseRX && remainingBoneWishMs() == 0) {
+            isUseRX = false;
+            timeRX = 0;
+            return true;
+        }
+        return false;
     }
 
     public void update() {
@@ -223,10 +256,9 @@ public class ItemTime {
                 ItemTimeService.gI().sendCanAutoPlay(this.player);
             }
         }
-        if (isUseRX) {
-            if (Util.canDoWithTime(lastTimeUseRX, timeRX)) {
-                isUseRX = false;
-            }
+        if (expireBoneWish()) {
+            ItemTimeService.gI().removeItemTime(player, BONE_WISH_ICON);
+            Service.gI().point(player);
         }
         if (isUseNangLuong) {
             if (Util.canDoWithTime(lastTimeNangLuong, TIME_ITEM)) {

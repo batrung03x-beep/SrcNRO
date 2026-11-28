@@ -1,6 +1,9 @@
 package npc.list;
 
+import consts.ConstEvent;
 import consts.ConstNpc;
+import server.Manager;
+import utils.Util;
 import item.Item;
 import npc.Npc;
 import player.Player;
@@ -17,10 +20,19 @@ public class VuaHung extends Npc {
     }
 
     @Override
+    public boolean canOpenNpc(Player player) {
+        if (Manager.EVENT_SEVER != ConstEvent.SU_KIEN_HUNG_VUONG) {
+            Service.gI().sendThongBao(player, "Sự kiện Giỗ Tổ Hùng Vương đã đóng.");
+            return false;
+        }
+        return super.canOpenNpc(player);
+    }
+
+    @Override
     public void openBaseMenu(Player player) {
         if (canOpenNpc(player)) {
             String diemDanhOptionText = "Điểm danh";
-            if (player.diemdanh != 0) {
+            if (!Util.isAfterMidnight(player.lastHungVuongAttendance)) {
                 diemDanhOptionText = "Đã điểm danh";
             }
 
@@ -31,7 +43,7 @@ public class VuaHung extends Npc {
                     "Hướng dẫn\nSự kiện",
 //                    "Cửa Hàng",
                     diemDanhOptionText,
-                    "Làm Bánh Trưng",
+                    "Làm Bánh Chưng",
                     "Làm Bánh Dầy",
                     "Đổi Pet\nVoi Chín Ngà",
                     "Đổi Pet\nGà Chín Cựa",
@@ -49,7 +61,7 @@ public class VuaHung extends Npc {
                 switch (select) {
                     case 0:
                         NpcService.gI().createTutorial(player, tempId, avartar,
-                                "Để làm Bánh Trưng, con cần:\b" +
+                                "Để làm Bánh Chưng, con cần:\b" +
                                 "- 5 Cơm nếp \b" +
                                 "- 3 Đậu xanh\b" +
                                 "- 2 Thịt tươi\n" +
@@ -57,8 +69,8 @@ public class VuaHung extends Npc {
                                 "- 10 Bột gạo \b" +
                                 "- 5 Đậu xanh \n" +
                                 "Để đổi Pet Voi Chín Ngà, Gà Chín Cựa, hoặc Ngựa Chín Hồng Mao, con cần:\b" +
-                                "- 50 Bánh Trưng \n" +
-                                "Mỗi ngày con có thể điểm danh để nhận 1 Bánh Trưng và 1 Bánh Dầy.\b" +
+                                "- 99 Bánh Chưng và 99 Bánh Dầy cho mỗi pet.\n" +
+                                "Mỗi ngày con có thể điểm danh để nhận 1 Bánh Chưng và 1 Bánh Dầy.\b" +
                                 "Pet nhận được sẽ có các chỉ số bonus ngẫu nhiên.\b" +
                                 "Hãy thu thập đủ nguyên liệu và quay lại gặp ta nhé!");
                         break;
@@ -66,8 +78,8 @@ public class VuaHung extends Npc {
                         handleDailyAttendance(player);
                         break;
                     case 2:
-                        Input.gI().createForm(player, Input.EVENT_LAM_BANH_CHUNG, "LÀM BÁNH TRƯNG",
-                                new Input.SubInput("Số lượng Bánh Trưng (1-100)", Input.NUMERIC)
+                        Input.gI().createForm(player, Input.EVENT_LAM_BANH_CHUNG, "LÀM BÁNH CHƯNG",
+                                new Input.SubInput("Số lượng Bánh Chưng (1-100)", Input.NUMERIC)
                         );
                         break;
                     case 3:
@@ -96,26 +108,20 @@ public class VuaHung extends Npc {
     }
 
     private void handleDailyAttendance(Player player) {
-        if (player.diemdanh == 0) {
-            if (InventoryService.gI().getCountEmptyBag(player) < 2) {
-                 Service.gI().sendThongBao(player, "Hành trang của con không đủ chỗ trống để nhận quà điểm danh (cần 2 ô).");
+        synchronized (player) {
+            if (!Util.isAfterMidnight(player.lastHungVuongAttendance)) {
+                Service.gI().sendThongBao(player, "Con đã điểm danh hôm nay rồi. Hãy quay lại vào ngày mai nhé!");
+            } else if (InventoryService.gI().getCountEmptyBag(player) < 2) {
+                Service.gI().sendThongBao(player, "Con cần 2 ô hành trang trống để nhận quà điểm danh.");
             } else {
-                Item banhTrung = ItemService.gI().createNewItem((short)1219);
-                banhTrung.quantity = 1;
-                InventoryService.gI().addItemBag(player, banhTrung);
-
-                Item banhDay = ItemService.gI().createNewItem((short)1542);
-                banhDay.quantity = 1;
+                Item banhChung = ItemService.gI().createNewItem((short) 1219);
+                Item banhDay = ItemService.gI().createNewItem((short) 1542);
+                InventoryService.gI().addItemBag(player, banhChung);
                 InventoryService.gI().addItemBag(player, banhDay);
-
+                player.lastHungVuongAttendance = System.currentTimeMillis();
                 InventoryService.gI().sendItemBags(player);
-
-                player.diemdanh = 1;
-
-                Service.gI().sendThongBao(player, "Điểm danh thành công! Con nhận được 1 Bánh Trưng và 1 Bánh Dầy.");
+                Service.gI().sendThongBao(player, "Điểm danh thành công! Con nhận được 1 Bánh Chưng và 1 Bánh Dầy.");
             }
-        } else {
-            Service.gI().sendThongBao(player, "Con đã điểm danh hôm nay rồi. Hãy quay lại vào ngày mai nhé!");
         }
         openBaseMenu(player);
     }

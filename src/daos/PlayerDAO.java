@@ -516,31 +516,36 @@ public class PlayerDAO {
                 String itemsBody = dataArray.toJSONString();
                 dataArray.clear();
 
-                // data bag
-                for (Item item : player.inventory.itemsBag) {
-                    JSONArray opt = new JSONArray();
-                    if (item.isNotNullItem()) {
-                        dataItem.add(item.template.id);
-                        dataItem.add(item.quantity);
-                        JSONArray options = new JSONArray();
-                        for (Item.ItemOption io : item.itemOptions) {
-                            opt.add(io.optionTemplate.id);
-                            opt.add(io.param);
-                            options.add(opt.toJSONString());
-                            opt.clear();
+                // Snapshot the attendance marker with the items granted by the same claim.
+                long hungVuongAttendance;
+                String itemsBag;
+                synchronized (player) {
+                    hungVuongAttendance = player.lastHungVuongAttendance;
+                    for (Item item : player.inventory.itemsBag) {
+                        JSONArray opt = new JSONArray();
+                        if (item.isNotNullItem()) {
+                            dataItem.add(item.template.id);
+                            dataItem.add(item.quantity);
+                            JSONArray options = new JSONArray();
+                            for (Item.ItemOption io : item.itemOptions) {
+                                opt.add(io.optionTemplate.id);
+                                opt.add(io.param);
+                                options.add(opt.toJSONString());
+                                opt.clear();
+                            }
+                            dataItem.add(options.toJSONString());
+                        } else {
+                            dataItem.add(-1);
+                            dataItem.add(0);
+                            dataItem.add(opt.toJSONString());
                         }
-                        dataItem.add(options.toJSONString());
-                    } else {
-                        dataItem.add(-1);
-                        dataItem.add(0);
-                        dataItem.add(opt.toJSONString());
+                        dataItem.add(item.createTime);
+                        dataArray.add(dataItem.toJSONString());
+                        dataItem.clear();
                     }
-                    dataItem.add(item.createTime);
-                    dataArray.add(dataItem.toJSONString());
-                    dataItem.clear();
+                    itemsBag = dataArray.toJSONString();
+                    dataArray.clear();
                 }
-                String itemsBag = dataArray.toJSONString();
-                dataArray.clear();
 
                 // data box
                 for (Item item : player.inventory.itemsBox) {
@@ -761,10 +766,8 @@ public class PlayerDAO {
                 dataArray.add((player.itemTime.isUseDK
                         ? (ItemTime.TIME_DK - (System.currentTimeMillis() - player.itemTime.lastTimeUseDK))
                         : 0));
-                dataArray.add((player.itemTime.isUseRX
-                        ? ((player.itemTime.timeRX - (System.currentTimeMillis() - player.itemTime.lastTimeUseRX)) / 60
-                                / 1000)
-                        : 0));
+                int boneWishMs = player.itemTime.remainingBoneWishMs();
+                dataArray.add(boneWishMs / 60_000);
                 dataArray.add((player.itemTime.isEatMeal2
                         ? (ItemTime.TIME_EAT_MEAL - (System.currentTimeMillis() - player.itemTime.lastTimeEatMeal2))
                         : 0));
@@ -778,6 +781,7 @@ public class PlayerDAO {
                 dataArray.add((player.itemTime.isUseNangLuong
                         ? (ItemTime.TIME_ITEM - (System.currentTimeMillis() - player.itemTime.lastTimeNangLuong))
                         : 0));
+                dataArray.add(boneWishMs); // Exact remaining time; index 20 remains minutes for older saves.
                 String itemTime = dataArray.toJSONString();
 
                 dataArray.clear();
@@ -1008,14 +1012,7 @@ public class PlayerDAO {
                 dataArray.clear();
 
                 // Data item event
-                dataArray.add(player.itemEvent.remainingTVGSCount);
-                dataArray.add(player.itemEvent.lastTVGSTime);
-                dataArray.add(player.itemEvent.remainingHHCount);
-                dataArray.add(player.itemEvent.lastHHTime);
-                dataArray.add(player.itemEvent.remainingBNCount);
-                dataArray.add(player.itemEvent.lastBNTime);
-                String dataItemEvent = dataArray.toJSONString();
-                dataArray.clear();
+                String dataItemEvent = player.itemEvent.toJson();
 
                 // Data Luyện Tập
                 dataArray.add(player.levelLuyenTap);
@@ -1089,11 +1086,6 @@ public class PlayerDAO {
                 String BoughtSkill = dataArray.toJSONString();
                 dataArray.clear();
 
-                dataArray.add(player.CheckDayOnl);
-                dataArray.add(player.diemdanh);
-                String diemdanh = dataArray.toJSONString();
-                dataArray.clear();
-
                 // data event
                 dataArray.add(player.eventPointType1);
                 dataArray.add(player.eventPointType2);
@@ -1105,6 +1097,7 @@ public class PlayerDAO {
                 dataArray.add(player.checkTopReward1);
                 dataArray.add(player.checkTopReward2);
                 dataArray.add(player.checkTopReward3);
+                dataArray.add(hungVuongAttendance);
                 String dataEvent = dataArray.toJSONString();
                 dataArray.clear();
 

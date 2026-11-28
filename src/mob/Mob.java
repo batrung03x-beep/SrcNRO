@@ -9,6 +9,7 @@ import services.Service;
 import services.TaskService;
 import services.map.ItemMapService;
 import consts.ConstMap;
+import consts.ConstEvent;
 import consts.ConstMob;
 import consts.ConstTask;
 import item.Item;
@@ -565,6 +566,22 @@ public class Mob {
     return itemReward;
 }
 
+    private void addSeasonalDrop(List<ItemMap> drops, Player owner, int x, int y) {
+        if (owner == null || !owner.isPl() || isBigBoss() || tempId == ConstMob.MAY_DO_SUC_MANH
+                || tempId == ConstMob.BU_NHIN_MA_QUAI || !MapService.gI().isMap3Planets(zone.map.mapId)) {
+            return;
+        }
+        int itemId = switch (Manager.EVENT_SEVER) {
+            case ConstEvent.SU_KIEN_HUNG_VUONG -> Util.isTrue(10, 100) ? Util.nextInt(1546, 1549) : -1;
+            case ConstEvent.SU_KIEN_NOEL -> Util.isTrue(5, 100) && owner.itemEvent.canDropTatVoGiangSinh(50) ? 649 : -1;
+            case ConstEvent.SU_KIEN_8_3 -> Util.isTrue(1, 100) ? Util.nextInt(1510, 1511) : -1;
+            default -> -1;
+        };
+        if (itemId >= 0) {
+            drops.add(new ItemMap(zone, itemId, 1, x, y, owner.id));
+        }
+    }
+
     public List<ItemMap> getItemMobReward(Player player, int x, int yEnd) {
         List<ItemMap> list = new ArrayList<>();
         if (player.isBoss || this.tempId == 0 || player.isBot) {
@@ -576,7 +593,9 @@ public class Mob {
         Player targetPlayer = player;
         if (targetPlayer != null && targetPlayer.isPet) {
             targetPlayer = ((Pet) targetPlayer).master;
-        } if (mapid == 192 && targetPlayer != null) {
+        }
+        addSeasonalDrop(list, targetPlayer, x, yEnd);
+        if (mapid == 192 && targetPlayer != null) {
             if (!Util.isTrue(20, 100)) {
                 return list;
             }

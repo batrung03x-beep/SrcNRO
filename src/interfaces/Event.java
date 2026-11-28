@@ -10,7 +10,6 @@ import interfaces.IEvent;
 import managers.boss.BossManager;
 import npc.NpcFactory;
 import services.map.MapService;
-import utils.Logger;
 
 public abstract class Event implements IEvent {
 
@@ -43,12 +42,10 @@ public abstract class Event implements IEvent {
         if (total.length > 0) {
             len = total[0];
         }
-        try {
-            for (int i = 0; i < len; i++) {
-                BossManager.gI().createBoss(bossId);
+        for (int i = 0; i < len; i++) {
+            if (BossManager.gI().createBoss(bossId) == null) {
+                throw new IllegalStateException("Không tạo được boss sự kiện " + bossId);
             }
-        } catch (Exception e) {
-            Logger.error(e + "\n");
         }
     }
 

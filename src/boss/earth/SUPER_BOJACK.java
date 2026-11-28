@@ -55,7 +55,7 @@ public class SUPER_BOJACK extends Boss {
         }
         Service.gI().dropItemMap(this.zone, it);
             int diem = 50;
-    plKill.event.setEventPoint(diem);
+    plKill.event.addEventPoint(diem);
     Service.gI().sendThongBao(plKill, "+50 Point");
     }
 

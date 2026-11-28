@@ -10,6 +10,7 @@ import boss.Boss;
 import boss.BossID;
 import consts.ConstMap;
 import consts.ConstMob;
+import consts.ConstNpc;
 import dungeon.BlackBallWar;
 import dungeon.DestronGas;
 import dungeon.MajinBuu14H;
@@ -156,6 +157,9 @@ public class Map implements Runnable {
         this.npcs = new ArrayList<>();
         for (int i = 0; i < npcId.length; i++) {
             this.npcs.add(NpcFactory.createNPC(this.mapId, 1, npcX[i], npcY[i], npcId[i]));
+        }
+        if (mapId == ConstMap.LANG_ARU && npcs.stream().noneMatch(npc -> npc != null && npc.tempId == ConstNpc.HUNG_VUONG)) {
+            addNpc(NpcFactory.createNPC(mapId, 1, 840, 432, ConstNpc.HUNG_VUONG));
         }
     }
     public void addNpc(Npc npc) {
